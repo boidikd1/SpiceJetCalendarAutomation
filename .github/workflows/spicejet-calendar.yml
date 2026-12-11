@@ -1,0 +1,48 @@
+name: SpiceJet Calendar Automation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  selenium:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Verify Chrome
+        run: chrome --version
+
+      - name: Compile
+        run: mvn clean compile
+
+      - name: Build runtime classpath
+        run: mvn -q dependency:build-classpath -Dmdep.outputFile=target/runtime.classpath
+
+      - name: Run SpiceJet automation
+        env:
+          CI: true
+          CHROME_BIN: /usr/bin/google-chrome
+        run: |
+          java -cp "target/classes:$(cat target/runtime.classpath)" com.spicejet.SpiceJetCalendarAutomation
